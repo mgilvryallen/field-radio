@@ -1,0 +1,10 @@
+{
+  "name": "Field Radio",
+  "short_name": "Field Radio",
+  "description": "Ambient music made from the weather, water, birds and sun where you are: a fiddle-tuning drone, a wandering tune and bird calls, with a sleep timer.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#26324a",
+  "theme_color": "#26324a",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}

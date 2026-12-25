@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Field Radio</title>
+<meta name="claude:search" content="Field Radio is a generative ambient music player that listens to the outdoors: wind, rain, a nearby river gauge, recent bird sightings, the sun's height and the season shape a fiddle-tuning drone, a wandering modal tune and bird calls. A calm painted landscape shows what is driving the sound, with a line explaining why it sounds the way it does. Like Endel or a nature soundscape, with tuning, intensity and sleep timer controls.">
+<meta name="description" content="Ambient music made from the weather, water, birds and sun where you are: a fiddle-tuning drone, a wandering tune and bird calls, with a sleep timer.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#26324a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg">
+<link rel="apple-touch-icon" href="icon.svg">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<style>
+@font-face{font-family:'Lumios Typewriter';src:url('fonts/LumiosTypewriter-Old.ttf') format('truetype');font-display:swap}
+:root{--ink:#2b3440;--soft:#4f5c6c;--panel:rgba(246,242,233,.88);--line:rgba(43,52,64,.18);--accent:#c2573a}
+body.night{--ink:#f1ece6;--soft:#c3c8d2;--panel:rgba(22,28,42,.86);--line:rgba(241,236,230,.2);--accent:#f0a27a}
+*{box-sizing:border-box;min-width:0;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:#26324a}
+body{font:16px/1.45 'Lumios Typewriter',Georgia,serif;color:var(--ink)}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+.top{position:fixed;top:calc(20px + env(safe-area-inset-top));left:calc(20px + env(safe-area-inset-left));right:calc(20px + env(safe-area-inset-right));pointer-events:none;max-width:640px}
+body.night .top{text-shadow:0 0 14px rgba(15,20,32,.9),0 0 4px rgba(15,20,32,.7)}
+body:not(.night) .top{text-shadow:0 0 14px rgba(246,240,228,.9),0 0 4px rgba(246,240,228,.7)}
+#place{pointer-events:auto;font:inherit;font-size:clamp(30px,7vw,46px);line-height:1.05;color:var(--ink);background:none;border:0;text-align:left;cursor:pointer}
+#place::after{content:' \2304';font-size:.5em;color:var(--soft)}
+#why{margin-top:10px;font-size:15px;color:var(--soft);list-style:none}
+#why li{margin-top:4px}
+#why li:first-child{color:var(--ink);font-size:17px}
+#note{margin-top:10px;font-size:13px;color:var(--soft)}
+.dock{position:fixed;left:0;right:0;bottom:0;padding:14px calc(16px + env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));background:var(--panel);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--line)}
+.row{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;max-width:900px;margin:0 auto}
+#play{width:64px;height:64px;border-radius:50%;border:0;background:var(--accent);color:#fff;font:inherit;font-size:15px;cursor:pointer;flex:none}
+#play.on{background:var(--ink);color:var(--panel)}
+label{display:flex;flex-direction:column;gap:2px;font-size:13px;color:var(--soft);flex:1 1 130px}
+select,input[type=range]{font:inherit;font-size:16px;color:var(--ink);width:100%}
+select{background:transparent;border:1px solid var(--line);border-radius:8px;padding:8px 6px;min-height:44px}
+input[type=range]{accent-color:var(--accent);min-height:32px}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+details{max-width:900px;margin:10px auto 0;font-size:14px}
+summary{cursor:pointer;color:var(--soft);min-height:32px;display:flex;align-items:center}
+.hand{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px 16px;margin-top:6px}
+.small{font:inherit;font-size:14px;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:8px;padding:8px 12px;min-height:40px;cursor:pointer}
+.sheet{position:fixed;inset:0;background:rgba(10,14,22,.45);display:none;align-items:flex-start;justify-content:center;padding:calc(60px + env(safe-area-inset-top)) 16px 16px}
+.sheet.open{display:flex}
+.card{background:var(--panel);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-radius:14px;padding:18px;width:100%;max-width:520px;max-height:80vh;overflow:auto}
+.card h2{font-weight:normal;font-size:24px;margin-bottom:10px}
+.card form{display:flex;gap:8px}
+.card input[type=search]{flex:1;font:inherit;font-size:16px;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-height:44px}
+.list{list-style:none;margin-top:10px}
+.list button{width:100%;text-align:left;font:inherit;font-size:15px;color:var(--ink);background:none;border:0;border-bottom:1px solid var(--line);padding:10px 2px;min-height:44px;cursor:pointer}
+.list small{color:var(--soft)}
+.card p{font-size:13px;color:var(--soft);margin-top:10px}
+@media (max-height:640px){#why li:not(:first-child){display:none}}
+</style>
+</head>
+<body class="night">
+<canvas id="scene" aria-hidden="true"></canvas>
+<div class="top">
+  <button id="place" type="button" aria-label="Choose a place">Field Radio</button>
+  <ul id="why" aria-live="polite"><li>Pick a place, then press Play.</li></ul>
+  <div id="note"></div>
+</div>
+<div class="dock">
+  <div class="row">
+    <button id="play" type="button">Play</button>
+    <label>Tuning<select id="tuning"><option value="auto">Auto (season and hour)</option></select></label>
+    <label>Intensity<input id="intensity" type="range" min="0" max="1" step="0.01" value="0.6"></label>
+    <label>Volume<input id="volume" type="range" min="0" max="1" step="0.01" value="0.7"></label>
+    <label>Sleep<select id="sleep"><option value="0">Off</option><option value="15">15 min</option><option value="30">30 min</option><option value="45">45 min</option><option value="60">1 hour</option><option value="90">1 h 30</option></select></label>
+  </div>
+  <details id="handbox">
+    <summary>Turn the weather by hand</summary>
+    <div class="hand">
+      <label>Wind<input id="h-wind" type="range" min="0" max="20" step="0.5" value="3"></label>
+      <label>Gusts<input id="h-gust" type="range" min="0" max="15" step="0.5" value="3"></label>
+      <label>Rain<input id="h-rain" type="range" min="0" max="8" step="0.1" value="0"></label>
+      <label>River<input id="h-water" type="range" min="0" max="1" step="0.01" value="0.4"></label>
+      <label>Birds<input id="h-birds" type="range" min="0" max="20" step="1" value="8"></label>
+      <label>Hour<input id="h-hour" type="range" min="0" max="23.75" step="0.25" value="12"></label>
+      <label>Month<input id="h-month" type="range" min="0" max="11" step="1" value="0"></label>
+      <label>Cloud<input id="h-cloud" type="range" min="0" max="100" step="5" value="40"></label>
+    </div>
+    <div class="row" style="margin-top:8px"><button id="live" class="small" type="button">Back to live</button><span id="handnote" style="font-size:13px;color:var(--soft)"></span></div>
+  </details>
+</div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-h">
+  <div class="card">
+    <h2 id="sheet-h">Where to listen</h2>
+    <form id="search"><input id="q" type="search" placeholder="Town, valley or river" autocomplete="off" aria-label="Search for a place"><button class="small" type="submit">Find</button></form>
+    <div class="row" style="margin-top:10px"><button id="near" class="small" type="button">Near me</button><button id="close" class="small" type="button">Close</button></div>
+    <ul class="list" id="results"></ul>
+    <h2 style="font-size:18px;margin-top:16px">Or a sample moment</h2>
+    <ul class="list" id="samples"></ul>
+    <p>Weather from Open-Meteo, river flow from the USGS, birds from iNaturalist sightings within 25 miles over the last two weeks.</p>
+  </div>
+</div>
+<script src="engine.js"></script>
+<script src="nature.js"></script>
+<script src="sound.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
